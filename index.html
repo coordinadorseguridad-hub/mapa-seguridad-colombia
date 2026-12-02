@@ -232,23 +232,23 @@
     L.control.zoom({ position: 'bottomright' }).addTo(map);
 
     // Mapas base
-    const darkBase = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 19
-    }).addTo(map);
+ const darkBase = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+   attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 19
+ }).addTo(map);
 
-    const streetBase = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap', maxZoom: 19
-    });
+ const streetBase = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+   attribution: '&copy; OpenStreetMap', maxZoom: 19
+ });
 
-    const sateliteBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-      attribution: '&copy; Esri', maxZoom: 18
-    });
+ const sateliteBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+   attribution: '&copy; Esri', maxZoom: 18
+ });
 
-    L.control.layers({
-      "Modo Oscuro": darkBase,
-      "Mapa Vial": streetBase,
-      "Satélite": sateliteBase
-    }, null, { position: 'topright' }).addTo(map);
+ L.control.layers({
+   "Modo Oscuro": darkBase,
+   "Mapa Vial": streetBase,
+   "Satélite": sateliteBase
+ }, null, { position: 'topright' }).addTo(map);
 
     function toggleSidebar() {
       document.getElementById('sidebar').classList.toggle('collapsed');
