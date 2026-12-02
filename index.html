@@ -1,1 +1,382 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Centro de Monitoreo Vial y Seguridad Nacional - Colombia</title>
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <!-- MarkerCluster CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+  <style>
+    :root {
+      --bg-dark: #12121a;
+      --panel-bg: rgba(22, 22, 34, 0.95);
+      --accent: #6a0dad;
+      --accent-hover: #8322cc;
+      --text-main: #f1f1f6;
+      --text-muted: #a0a0b8;
+      --border: #2c2c42;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Roboto, sans-serif; }
+    body, html { height: 100%; width: 100%; background: var(--bg-dark); overflow: hidden; }
+    #map { height: 100%; width: 100%; z-index: 1; }
 
+    /* Panel Lateral */
+    .sidebar {
+      position: absolute; top: 12px; left: 12px; z-index: 1000;
+      width: 320px; max-height: calc(100vh - 24px);
+      background: var(--panel-bg); color: var(--text-main);
+      border: 1px solid var(--border); border-radius: 12px;
+      box-shadow: 0 8px 28px rgba(0,0,0,0.55);
+      display: flex; flex-direction: column; overflow: hidden;
+      transition: transform 0.25s ease;
+    }
+    .sidebar.collapsed { transform: translateX(-340px); }
+    .sidebar-header {
+      background: linear-gradient(135deg, #4b0082, var(--accent));
+      padding: 14px 16px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .sidebar-header h1 { font-size: 15px; font-weight: 700; letter-spacing: 0.3px; }
+    .sidebar-header span { font-size: 11px; opacity: 0.85; display: block; }
+    .btn-toggle {
+      position: absolute; top: 12px; left: 12px; z-index: 999;
+      background: var(--accent); color: #fff; border: none; border-radius: 8px;
+      padding: 9px 13px; cursor: pointer; font-weight: 600; font-size: 13px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+    }
+    .btn-close {
+      background: rgba(255,255,255,0.18); border: none; color: #fff;
+      width: 26px; height: 26px; border-radius: 6px; cursor: pointer; font-weight: bold;
+    }
+
+    /* Buscador */
+    .search-box { padding: 12px; border-bottom: 1px solid var(--border); position: relative; }
+    .search-box input {
+      width: 100%; padding: 9px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: #1a1a28; color: #fff;
+      font-size: 13px; outline: none;
+    }
+    .search-box input:focus { border-color: var(--accent); }
+    .search-results {
+      max-height: 180px; overflow-y: auto; margin-top: 6px;
+      background: #1a1a28; border-radius: 8px; display: none;
+    }
+    .search-item {
+      padding: 8px 10px; font-size: 12px; border-bottom: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .search-item:hover { background: var(--accent); }
+    .search-item small { display: block; color: var(--text-muted); font-size: 10px; }
+    .search-item:hover small { color: #eee; }
+
+    /* Lista de capas */
+    .layers-list { padding: 12px; overflow-y: auto; flex: 1; }
+    .layer-card {
+      background: #1a1a28; border: 1px solid var(--border); border-radius: 9px;
+      padding: 10px 12px; margin-bottom: 9px; display: flex;
+      justify-content: space-between; align-items: center;
+    }
+    .layer-info { display: flex; align-items: center; gap: 10px; }
+    .dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+    .layer-title { font-size: 13px; font-weight: 600; }
+    .layer-sub { font-size: 11px; color: var(--text-muted); }
+
+    /* Switch */
+    .switch { position: relative; display: inline-block; width: 40px; height: 22px; flex-shrink: 0; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider {
+      position: absolute; cursor: pointer; inset: 0; background-color: #383852;
+      transition: .3s; border-radius: 22px;
+    }
+    .slider:before {
+      position: absolute; content: ""; height: 16px; width: 16px; left: 3px; bottom: 3px;
+      background-color: white; transition: .3s; border-radius: 50%;
+    }
+    input:checked + .slider { background-color: var(--accent); }
+    input:checked + .slider:before { transform: translateX(18px); }
+
+    /* Popups */
+    .leaflet-popup-content-wrapper { background: #1e1e2e; color: #f1f1f6; border-radius: 10px; }
+    .leaflet-popup-tip { background: #1e1e2e; }
+    .popup-title { font-size: 14px; font-weight: 700; color: #c77dff; margin-bottom: 6px; border-bottom: 1px solid #33334d; padding-bottom: 4px; }
+    .popup-table { width: 100%; font-size: 12px; border-collapse: collapse; }
+    .popup-table td { padding: 3px 0; vertical-align: top; }
+    .popup-table td:first-child { color: #a0a0b8; font-weight: 600; padding-right: 8px; width: 38%; }
+
+    /* Loader */
+    #loader {
+      position: absolute; bottom: 16px; right: 16px; z-index: 1000;
+      background: var(--accent); color: #fff; padding: 8px 14px;
+      border-radius: 20px; font-size: 12px; font-weight: 600;
+      box-shadow: 0 4px 14px rgba(0,0,0,0.4); display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <button class="btn-toggle" onclick="toggleSidebar()">☰ Capas y Buscador</button>
+
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-header">
+      <div>
+        <h1>VISOR VIAL Y SEGURIDAD</h1>
+        <span>Infraestructura Nacional Colombia</span>
+      </div>
+      <button class="btn-close" onclick="toggleSidebar()">✕</button>
+    </div>
+
+    <div class="search-box">
+      <input type="text" id="searchInput" placeholder="Buscar peaje, cuadrante, teléfono, vía..." oninput="buscarElementos(this.value)" />
+      <div class="search-results" id="searchResults"></div>
+    </div>
+
+    <div class="layers-list">
+      <div class="layer-card">
+        <div class="layer-info">
+          <span class="dot" style="background:#f59e0b;"></span>
+          <div>
+            <div class="layer-title">Peajes INVÍAS</div>
+            <div class="layer-sub" id="status-peajes">181 estaciones (Tarifas y Grúas)</div>
+          </div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" checked onchange="toggleCapa('peajes', this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="layer-card">
+        <div class="layer-info">
+          <span class="dot" style="background:#ef4444;"></span>
+          <div>
+            <div class="layer-title">Colfecar / DITRA / Novedades</div>
+            <div class="layer-sub" id="status-colfecar">641 puntos y reportes viales</div>
+          </div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" checked onchange="toggleCapa('colfecar', this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="layer-card">
+        <div class="layer-info">
+          <span class="dot" style="background:#f97316;"></span>
+          <div>
+            <div class="layer-title">Estaciones de Bomberos</div>
+            <div class="layer-sub" id="status-bomberos">575 estaciones nacionales</div>
+          </div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" checked onchange="toggleCapa('bomberos', this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="layer-card">
+        <div class="layer-info">
+          <span class="dot" style="background:#10b981;"></span>
+          <div>
+            <div class="layer-title">Hospitales y Clínicas</div>
+            <div class="layer-sub" id="status-hospitales">5.209 centros (Clic para cargar)</div>
+          </div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" onchange="toggleCapa('hospitales', this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="layer-card">
+        <div class="layer-info">
+          <span class="dot" style="background:#3b82f6;"></span>
+          <div>
+            <div class="layer-title">Policía Nacional (Puntos)</div>
+            <div class="layer-sub" id="status-policia_puntos">25.029 cuadrantes y teléfonos</div>
+          </div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" onchange="toggleCapa('policia_puntos', this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="layer-card">
+        <div class="layer-info">
+          <span class="dot" style="background:#a855f7;"></span>
+          <div>
+            <div class="layer-title">Jurisdicción Cuadrantes</div>
+            <div class="layer-sub" id="status-policia_poligonos">4.648 polígonos delimitados</div>
+          </div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" onchange="toggleCapa('policia_poligonos', this.checked)">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+  </aside>
+
+  <div id="loader">Cargando capa...</div>
+  <div id="map"></div>
+
+  <!-- Leaflet JS & MarkerCluster -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+  <script>
+    // Inicializar mapa centrado en Colombia
+    const map = L.map('map', { zoomControl: false }).setView([4.5709, -74.2973], 6);
+    L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+    // Mapas base
+    const darkBase = L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap &copy; CARTO', maxZoom: 19
+    }).addTo(map);
+
+    const streetBase = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap', maxZoom: 19
+    });
+
+    const sateliteBase = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      attribution: '&copy; Esri', maxZoom: 18
+    });
+
+    L.control.layers({
+      "Modo Oscuro": darkBase,
+      "Mapa Vial": streetBase,
+      "Satélite": sateliteBase
+    }, null, { position: 'topright' }).addTo(map);
+
+    function toggleSidebar() {
+      document.getElementById('sidebar').classList.toggle('collapsed');
+    }
+
+    const CONFIG_CAPAS = {
+      peajes: { url: 'data/peajes.geojson', color: '#f59e0b', cluster: false, titulo: 'Peaje INVÍAS' },
+      colfecar: { url: 'data/colfecar.geojson', color: '#ef4444', cluster: false, titulo: 'Colfecar / DITRA' },
+      bomberos: { url: 'data/bomberos.geojson', color: '#f97316', cluster: true, titulo: 'Bomberos' },
+      hospitales: { url: 'data/hospitales.geojson', color: '#10b981', cluster: true, titulo: 'Centro de Salud' },
+      policia_puntos: { url: 'data/policia_puntos.geojson', color: '#3b82f6', cluster: true, titulo: 'Cuadrante Policía' },
+      policia_poligonos: { url: 'data/policia_poligonos.geojson', color: '#a855f7', cluster: false, titulo: 'Polígono Cuadrante' }
+    };
+
+    const capasCargadas = {};
+    const indiceBusqueda = [];
+
+    function crearPopupHTML(titulo, props) {
+      let filas = '';
+      for (const [k, v] of Object.entries(props || {})) {
+        if (v !== null && v !== '' && !['OBJECTID', 'OSM_ID', 'LATITUD', 'LONGITUD'].includes(k.toUpperCase())) {
+          filas += `<tr><td>${k}:</td><td>${v}</td></tr>`;
+        }
+      }
+      return `<div class="popup-title">${titulo}</div><table class="popup-table">${filas}</table>`;
+    }
+
+    async function toggleCapa(nombre, activar) {
+      const cfg = CONFIG_CAPAS[nombre];
+      const loader = document.getElementById('loader');
+
+      if (!activar) {
+        if (capasCargadas[nombre]) map.removeLayer(capasCargadas[nombre]);
+        return;
+      }
+
+      if (capasCargadas[nombre]) {
+        map.addLayer(capasCargadas[nombre]);
+        return;
+      }
+
+      loader.style.display = 'block';
+      loader.textContent = `Descargando ${cfg.titulo}...`;
+
+      try {
+        const res = await fetch(cfg.url);
+        const geojson = await res.json();
+
+        const grupo = cfg.cluster
+          ? L.markerClusterGroup({ chunkedLoading: true, maxClusterRadius: 50 })
+          : L.layerGroup();
+
+        const geoLayer = L.geoJSON(geojson, {
+          style: () => ({
+            color: cfg.color,
+            weight: nombre === 'policia_poligonos' ? 1.5 : 3,
+            fillOpacity: nombre === 'policia_poligonos' ? 0.12 : 0.4
+          }),
+          pointToLayer: (feature, latlng) => {
+            return L.circleMarker(latlng, {
+              radius: nombre === 'peajes' ? 7 : 6,
+              fillColor: cfg.color,
+              color: '#ffffff',
+              weight: 1.5,
+              fillOpacity: 0.9
+            });
+          },
+          onEachFeature: (feature, layer) => {
+            const props = feature.properties || {};
+            const nombreItem = props.NOMBREPEAJE || props.NOMBRE || props.CUADRANTE || props.NRO_CUADRANTE || props.MUNICIPIO || cfg.titulo;
+            layer.bindPopup(crearPopupHTML(`${cfg.titulo}: ${nombreItem}`, props), { maxWidth: 320 });
+
+            // Indexar para el buscador
+            const centro = layer.getBounds ? layer.getBounds().getCenter() : layer.getLatLng();
+            indiceBusqueda.push({
+              texto: `${nombreItem} ${Object.values(props).join(' ')}`.toLowerCase(),
+              titulo: nombreItem,
+              subtitulo: `${cfg.titulo} - ${props.MUNICIPIO || props.CIUDAD || props.SECTOR || props.CAPA || ''}`,
+              latlng: centro,
+              layer: layer
+            });
+          }
+        });
+
+        grupo.addLayer(geoLayer);
+        capasCargadas[nombre] = grupo;
+        map.addLayer(grupo);
+      } catch (err) {
+        alert(`No se pudo cargar la capa ${nombre}. Verifica que el archivo exista en ${cfg.url}`);
+      } finally {
+        loader.style.display = 'none';
+      }
+    }
+
+    function buscarElementos(query) {
+      const box = document.getElementById('searchResults');
+      const q = query.trim().toLowerCase();
+      if (q.length < 3) {
+        box.style.display = 'none';
+        return;
+      }
+
+      const coincidencias = indiceBusqueda.filter(item => item.texto.includes(q)).slice(0, 15);
+      if (!coincidencias.length) {
+        box.innerHTML = '<div class="search-item">Sin resultados en las capas cargadas</div>';
+        box.style.display = 'block';
+        return;
+      }
+
+      box.innerHTML = '';
+      coincidencias.forEach(item => {
+        const div = document.createElement('div');
+        div.className = 'search-item';
+        div.innerHTML = `<strong>${item.titulo}</strong><small>${item.subtitulo}</small>`;
+        div.onclick = () => {
+          map.setView(item.latlng, 15);
+          item.layer.openPopup();
+          box.style.display = 'none';
+        };
+        box.appendChild(div);
+      });
+      box.style.display = 'block';
+    }
+
+    // Cargar las 3 capas principales al iniciar
+    toggleCapa('peajes', true);
+    toggleCapa('colfecar', true);
+    toggleCapa('bomberos', true);
+  </script>
+</body>
+</html>
