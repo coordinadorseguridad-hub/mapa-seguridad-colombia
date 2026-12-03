@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Global Logística de Transporte S.A.S. - Centro de Monitoreo Vial</title>
+  <title>Global Logística de Transporte S.A.S. - Torre de Control Vial</title>
   <!-- Leaflet CSS -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <!-- MarkerCluster CSS -->
@@ -26,14 +26,14 @@
     /* Panel Lateral */
     .sidebar {
       position: absolute; top: 12px; left: 12px; z-index: 1000;
-      width: 330px; max-height: calc(100vh - 24px);
+      width: 335px; max-height: calc(100vh - 24px);
       background: var(--panel-bg); color: var(--text-main);
       border: 1px solid var(--border); border-radius: 12px;
       box-shadow: 0 8px 28px rgba(0,0,0,0.55);
       display: flex; flex-direction: column; overflow: hidden;
       transition: transform 0.25s ease;
     }
-    .sidebar.collapsed { transform: translateX(-350px); }
+    .sidebar.collapsed { transform: translateX(-355px); }
     .sidebar-header {
       background: linear-gradient(135deg, #4b0082, var(--accent));
       padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px;
@@ -85,9 +85,24 @@
       justify-content: space-between; align-items: center;
     }
     .layer-info { display: flex; align-items: center; gap: 10px; }
-    .dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+    .layer-badge {
+      width: 30px; height: 30px; border-radius: 8px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px; border: 1px solid rgba(255,255,255,0.2);
+    }
     .layer-title { font-size: 13px; font-weight: 600; }
     .layer-sub { font-size: 11px; color: var(--text-muted); }
+
+    /* Pines con emoji en el mapa */
+    .custom-pin {
+      width: 28px; height: 28px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; color: #fff;
+      border: 2px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.55);
+      transition: transform 0.15s ease;
+    }
+    .custom-pin:hover { transform: scale(1.2); z-index: 9999 !important; }
 
     /* Switch */
     .switch { position: relative; display: inline-block; width: 40px; height: 22px; flex-shrink: 0; }
@@ -130,7 +145,7 @@
         <img src="logo.png" alt="Global Logística" class="brand-logo" onerror="this.style.display='none'">
         <div>
           <h1>GLOBAL LOGÍSTICA DE TRANSPORTE</h1>
-          <span>Centro de Monitoreo Vial y Seguridad</span>
+          <span>Torre de Control Vial y Seguridad</span>
         </div>
       </div>
       <button class="btn-close" onclick="toggleSidebar()">✕</button>
@@ -144,7 +159,7 @@
     <div class="layers-list">
       <div class="layer-card">
         <div class="layer-info">
-          <span class="dot" style="background:#f59e0b;"></span>
+          <span class="layer-badge" style="background:rgba(245,158,11,0.2);">🛣️</span>
           <div>
             <div class="layer-title">Peajes INVÍAS</div>
             <div class="layer-sub" id="status-peajes">181 estaciones (Tarifas y Grúas)</div>
@@ -158,7 +173,7 @@
 
       <div class="layer-card">
         <div class="layer-info">
-          <span class="dot" style="background:#ef4444;"></span>
+          <span class="layer-badge" style="background:rgba(239,68,68,0.2);">⚠️</span>
           <div>
             <div class="layer-title">Colfecar / DITRA / Novedades</div>
             <div class="layer-sub" id="status-colfecar">641 puntos y reportes viales</div>
@@ -172,7 +187,7 @@
 
       <div class="layer-card">
         <div class="layer-info">
-          <span class="dot" style="background:#f97316;"></span>
+          <span class="layer-badge" style="background:rgba(249,115,22,0.2);">🚒</span>
           <div>
             <div class="layer-title">Estaciones de Bomberos</div>
             <div class="layer-sub" id="status-bomberos">575 estaciones nacionales</div>
@@ -186,7 +201,7 @@
 
       <div class="layer-card">
         <div class="layer-info">
-          <span class="dot" style="background:#10b981;"></span>
+          <span class="layer-badge" style="background:rgba(16,185,129,0.2);">🏥</span>
           <div>
             <div class="layer-title">Hospitales y Clínicas</div>
             <div class="layer-sub" id="status-hospitales">5.209 centros (Clic para cargar)</div>
@@ -200,7 +215,7 @@
 
       <div class="layer-card">
         <div class="layer-info">
-          <span class="dot" style="background:#3b82f6;"></span>
+          <span class="layer-badge" style="background:rgba(59,130,246,0.2);">🚓</span>
           <div>
             <div class="layer-title">Policía Nacional (Puntos)</div>
             <div class="layer-sub" id="status-policia_puntos">24.670 cuadrantes y teléfonos</div>
@@ -214,7 +229,7 @@
 
       <div class="layer-card">
         <div class="layer-info">
-          <span class="dot" style="background:#a855f7;"></span>
+          <span class="layer-badge" style="background:rgba(168,85,247,0.2);">🛡️</span>
           <div>
             <div class="layer-title">Jurisdicción Cuadrantes</div>
             <div class="layer-sub" id="status-policia_poligonos">4.648 polígonos delimitados</div>
@@ -264,16 +279,26 @@
     }
 
     const CONFIG_CAPAS = {
-      peajes: { url: 'data/peajes.geojson', color: '#f59e0b', cluster: false, titulo: 'Peaje INVÍAS' },
-      colfecar: { url: 'data/colfecar.geojson', color: '#ef4444', cluster: false, titulo: 'Colfecar / DITRA' },
-      bomberos: { url: 'data/bomberos.geojson', color: '#f97316', cluster: true, titulo: 'Bomberos' },
-      hospitales: { url: 'data/hospitales.geojson', color: '#10b981', cluster: true, titulo: 'Centro de Salud' },
-      policia_puntos: { url: 'data/policia_puntos.geojson', color: '#3b82f6', cluster: true, titulo: 'Cuadrante Policía' },
-      policia_poligonos: { url: 'data/policia_poligonos.geojson', color: '#a855f7', cluster: false, titulo: 'Polígono Cuadrante' }
+      peajes: { url: 'data/peajes.geojson', color: '#f59e0b', emoji: '🛣️', cluster: false, titulo: 'Peaje INVÍAS' },
+      colfecar: { url: 'data/colfecar.geojson', color: '#ef4444', emoji: '⚠️', cluster: false, titulo: 'Colfecar / DITRA' },
+      bomberos: { url: 'data/bomberos.geojson', color: '#f97316', emoji: '🚒', cluster: true, titulo: 'Bomberos' },
+      hospitales: { url: 'data/hospitales.geojson', color: '#10b981', emoji: '🏥', cluster: true, titulo: 'Centro de Salud' },
+      policia_puntos: { url: 'data/policia_puntos.geojson', color: '#3b82f6', emoji: '🚓', cluster: true, titulo: 'Cuadrante Policía' },
+      policia_poligonos: { url: 'data/policia_poligonos.geojson', color: '#a855f7', emoji: '🛡️', cluster: false, titulo: 'Polígono Cuadrante' }
     };
 
     const capasCargadas = {};
     const indiceBusqueda = [];
+
+    function crearIconoMapa(emoji, color) {
+      return L.divIcon({
+        className: '',
+        html: `<div class="custom-pin" style="background:${color};">${emoji}</div>`,
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+        popupAnchor: [0, -14]
+      });
+    }
 
     function crearPopupHTML(titulo, props) {
       let filas = '';
@@ -305,7 +330,7 @@
       }
 
       loader.style.display = 'block';
-      loader.textContent = `Descargando ${cfg.titulo}...`;
+      loader.textContent = `Descargando ${cfg.emoji} ${cfg.titulo}...`;
 
       try {
         const res = await fetch(cfg.url);
@@ -315,6 +340,8 @@
           ? L.markerClusterGroup({ chunkedLoading: true, maxClusterRadius: 50 })
           : L.layerGroup();
 
+        const iconoCapa = crearIconoMapa(cfg.emoji, cfg.color);
+
         const geoLayer = L.geoJSON(geojson, {
           style: () => ({
             color: cfg.color,
@@ -322,23 +349,17 @@
             fillOpacity: nombre === 'policia_poligonos' ? 0.12 : 0.4
           }),
           pointToLayer: (feature, latlng) => {
-            return L.circleMarker(latlng, {
-              radius: nombre === 'peajes' ? 7 : 6,
-              fillColor: cfg.color,
-              color: '#ffffff',
-              weight: 1.5,
-              fillOpacity: 0.9
-            });
+            return L.marker(latlng, { icon: iconoCapa });
           },
           onEachFeature: (feature, layer) => {
             const props = feature.properties || {};
             const nombreItem = props.PEAJE || props.NOMBREPEAJE || props.NOMBRE || props.CUADRANTE || props.ESTACION_CUADRANTE || props.MUNICIPIO || cfg.titulo;
-            layer.bindPopup(crearPopupHTML(`${cfg.titulo}: ${nombreItem}`, props), { maxWidth: 320 });
+            layer.bindPopup(crearPopupHTML(`${cfg.emoji} ${cfg.titulo}: ${nombreItem}`, props), { maxWidth: 320 });
 
             const centro = layer.getBounds ? layer.getBounds().getCenter() : layer.getLatLng();
             indiceBusqueda.push({
               texto: `${nombreItem} ${Object.values(props).join(' ')}`.toLowerCase(),
-              titulo: nombreItem,
+              titulo: `${cfg.emoji} ${nombreItem}`,
               subtitulo: `${cfg.titulo} - ${props.SECTOR || props.MUNICIPIO || props.CIUDAD || props.CAPA || ''}`,
               latlng: centro,
               layer: layer
