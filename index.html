@@ -173,20 +173,6 @@
 
       <div class="layer-card">
         <div class="layer-info">
-          <span class="layer-badge" style="background:rgba(239,68,68,0.2);">⚠️</span>
-          <div>
-            <div class="layer-title">Colfecar / DITRA / Novedades</div>
-            <div class="layer-sub" id="status-colfecar">641 puntos y reportes viales</div>
-          </div>
-        </div>
-        <label class="switch">
-          <input type="checkbox" checked onchange="toggleCapa('colfecar', this.checked)">
-          <span class="slider"></span>
-        </label>
-      </div>
-
-      <div class="layer-card">
-        <div class="layer-info">
           <span class="layer-badge" style="background:rgba(249,115,22,0.2);">🚒</span>
           <div>
             <div class="layer-title">Estaciones de Bomberos</div>
@@ -280,7 +266,6 @@
 
     const CONFIG_CAPAS = {
       peajes: { url: 'data/peajes.geojson', color: '#f59e0b', emoji: '🛣️', cluster: false, titulo: 'Peaje INVÍAS' },
-      colfecar: { url: 'data/colfecar.geojson', color: '#ef4444', emoji: '⚠️', cluster: false, titulo: 'Colfecar / DITRA' },
       bomberos: { url: 'data/bomberos.geojson', color: '#f97316', emoji: '🚒', cluster: true, titulo: 'Bomberos' },
       hospitales: { url: 'data/hospitales.geojson', color: '#10b981', emoji: '🏥', cluster: true, titulo: 'Centro de Salud' },
       policia_puntos: { url: 'data/policia_puntos.geojson', color: '#3b82f6', emoji: '🚓', cluster: true, titulo: 'Cuadrante Policía' },
@@ -360,7 +345,7 @@
             indiceBusqueda.push({
               texto: `${nombreItem} ${Object.values(props).join(' ')}`.toLowerCase(),
               titulo: `${cfg.emoji} ${nombreItem}`,
-              subtitulo: `${cfg.titulo} - ${props.SECTOR || props.MUNICIPIO || props.CIUDAD || props.CAPA || ''}`,
+              subtitulo: `${cfg.titulo} - ${props.SECTOR || props.MUNICIPIO || props.CIUDAD || ''}`,
               latlng: centro,
               layer: layer
             });
@@ -407,9 +392,8 @@
       box.style.display = 'block';
     }
 
-    // Cargar las 3 capas principales al iniciar
+    // Cargar las capas principales de infraestructura al iniciar
     toggleCapa('peajes', true);
-    toggleCapa('colfecar', true);
     toggleCapa('bomberos', true);
   </script>
 </body>
